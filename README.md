@@ -13,6 +13,7 @@ Repository: https://github.com/dancew1thdead/cdn
 | `.env.example` | All configuration variables; copy to `.env` and fill in |
 | `cloudflared/config.yml.tmpl` | Tunnel ingress template rendered by step 1 |
 | `scripts/lib.sh` | Shared helpers (env loading, API wrapper, template rendering) |
+| `scripts/00-quick-tunnel.sh` | Domain-less test tunnel via `*.trycloudflare.com` (no login, no Access protection) |
 | `scripts/01-setup-tunnel.sh` | Install `cloudflared`, create tunnel, route DNS, install systemd service (run on the app server) |
 | `scripts/02-configure-idp.sh` | Create/update the GitHub identity provider (optional) |
 | `scripts/03-configure-access.sh` | Create the allow group, Access apps, and policies |
@@ -29,6 +30,16 @@ Repository: https://github.com/dancew1thdead/cdn
   - Authorization callback URL: `https://<CF_TEAM_NAME>.cloudflareaccess.com/cdn-cgi/access/callback`
 - An API token with: Access: Apps and Policies (Edit), Access: Organizations, Identity
   Providers, and Groups (Edit), Access: Device Posture (Edit), and Logpush (Edit, if used)
+
+## No Domain Yet
+
+Cloudflare Access requires hostnames in a domain (zone) added to your Cloudflare
+account — `*.trycloudflare.com` quick tunnels cannot be protected by Access.
+
+- To test tunnel connectivity without a domain: `bash scripts/00-quick-tunnel.sh http://localhost:8080`
+  (prints a random `https://<random>.trycloudflare.com` URL; no login, no Access).
+- Once you have a domain in Cloudflare, fill the `*_HOST`/`*_SERVICE` variables in
+  `.env` and run steps 1–5 as usual.
 
 ## Quick Start
 
@@ -127,7 +138,9 @@ curl -sS -X POST "https://api.cloudflare.com/client/v4/graphql" \
 
 - Access policies are deny-by-default: any application with no Allow policy denies all traffic.
 - The tunnel config requires the catch-all `http_status:404` ingress rule as the last entry.
-- If a hostname is removed from `.env`, remove it from `cloudflared/config.yml.tmpl`/rendered config as well — empty template variables fail rendering.
+- If a hostname is removed from `.env`, leave the rest of its pair empty too — the
+  `{{IF:...}}` blocks in `cloudflared/config.yml.tmpl` skip the whole route, but a
+  host set without a matching service still fails rendering.
 - GitHub OAuth callback must match the exact Zero Trust team name (`CF_TEAM_NAME`).
 - For Gateway TLS inspection, the Cloudflare root certificate must be installed on all devices; some apps break under TLS interception.
 - Tunnel high availability requires running multiple `cloudflared` replicas (same tunnel id) or a second tunnel for failover.

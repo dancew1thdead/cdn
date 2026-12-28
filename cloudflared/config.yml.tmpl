@@ -2,13 +2,21 @@ tunnel: {{TUNNEL_ID}}
 credentials-file: {{CREDENTIALS_FILE}}
 
 ingress:
+  # {{IF:WIKI_HOST}}
   - hostname: {{WIKI_HOST}}
     service: {{WIKI_SERVICE}}
+  # {{ENDIF}}
+  # {{IF:GIT_HOST}}
   - hostname: {{GIT_HOST}}
     service: {{GIT_SERVICE}}
+  # {{ENDIF}}
+  # {{IF:GRAFANA_HOST}}
   - hostname: {{GRAFANA_HOST}}
     service: {{GRAFANA_SERVICE}}
+  # {{ENDIF}}
+  # {{IF:SSH_HOST}}
   - hostname: {{SSH_HOST}}
     service: {{SSH_SERVICE}}
+  # {{ENDIF}}
   # Catch-all rule (required)
   - service: http_status:404

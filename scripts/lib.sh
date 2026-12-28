@@ -64,13 +64,25 @@ cf_api() {
 
 # render_template TEMPLATE OUTPUT
 # Replaces {{KEY}} with the exported environment variable KEY.
+# Lines between # {{IF:KEY}} and # {{ENDIF}} are emitted only when KEY is non-empty.
 render_template() {
   local tmpl=$1 out=$2
   [[ -f "$tmpl" ]] || die "template not found: $tmpl"
   mkdir -p "$(dirname "$out")"
   awk '
+    BEGIN { skip = 0 }
     {
       line = $0
+      if (match(line, /\{\{IF:[A-Z0-9_]+\}\}/)) {
+        key = substr(line, RSTART + 5, RLENGTH - 7)
+        skip = (ENVIRON[key] == "" ? 1 : 0)
+        next
+      }
+      if (match(line, /\{\{ENDIF\}\}/)) {
+        skip = 0
+        next
+      }
+      if (skip) next
       while (match(line, /\{\{[A-Z0-9_]+\}\}/)) {
         key = substr(line, RSTART + 2, RLENGTH - 4)
         val = ENVIRON[key]

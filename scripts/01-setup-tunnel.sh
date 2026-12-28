@@ -57,11 +57,16 @@ render_template "${ROOT_DIR}/cloudflared/config.yml.tmpl" "${CF_DIR}/config.yml"
 info "Rendered ${CF_DIR}/config.yml"
 
 # --- Route DNS for each configured hostname ---
+HOST_COUNT=0
 for host in "${WIKI_HOST:-}" "${GIT_HOST:-}" "${GRAFANA_HOST:-}" "${SSH_HOST:-}"; do
   [[ -n "$host" ]] || continue
+  HOST_COUNT=$((HOST_COUNT + 1))
   info "Routing DNS ${host} -> ${TUNNEL_NAME}"
   cloudflared tunnel route dns "$TUNNEL_NAME" "$host" || warn "DNS route for ${host} already exists or failed; check the Cloudflare dashboard"
 done
+if [[ $HOST_COUNT -eq 0 ]]; then
+  warn "no app hostnames configured in .env; tunnel will answer 404 for all requests (no domain yet? see scripts/00-quick-tunnel.sh)"
+fi
 
 # --- Install as a systemd service ---
 $SUDO mkdir -p /etc/cloudflared
